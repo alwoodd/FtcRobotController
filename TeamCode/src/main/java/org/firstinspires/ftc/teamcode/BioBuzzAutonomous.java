@@ -7,6 +7,7 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
 import org.lhssa.ftc.teamcode.pedroActions.PedroActionRunUntilComplete;
+import org.lhssa.ftc.teamcode.pedroActions.PedroActionWithRunnable;
 import org.lhssa.ftc.teamcode.pedroActions.PedroTimerAction;
 import org.firstinspires.ftc.teamcode.teamPedroPathing.PedroPathConfiguration;
 import org.firstinspires.ftc.teamcode.teamPedroPathing.TeamPoses;
@@ -34,18 +35,23 @@ public class BioBuzzAutonomous extends OpMode {
     private PedroPathTelemetry pedroTelemetry;
     private Follower follower;
     private LimelightHardware limelight;
+    private IntakeHardware intakeHardware;
     private final int RED_LIMELIGHT_PIPELINE = 3;
     private final int BLUE_LIMELIGHT_PIPELINE = 2;
     private Timer shootTimer; //Emulates using a shooter
+    private Timer intakeTimer; //Max time to wait for intake quota
 
     //All of these PedroActions are created once, then used in more than one place.
     private PedroActionRunUntilComplete shooterAction;
     private PedroActionRunUntilComplete waitForHiveUpAction;
+    private PedroActionRunUntilComplete timedQuotaIntakeAction;
     private PedroTimerAction timeToParkAction;
 
     private final double MAX_SECONDS_BEFORE_PARK = 25;
     private Pose startPose;
     private PedroAction parkAction;
+
+    private RobotHardware robot;
 
     @Override
     public void init() {
@@ -53,10 +59,14 @@ public class BioBuzzAutonomous extends OpMode {
         actionManager = new PedroActionManager();
         pedroMotion = new PedroMotion(follower);
         shootTimer = new Timer();
+        intakeTimer = new Timer();
 
         shooterAction = new PedroActionRunUntilComplete("Shooting...", this::shootUntilComplete);
         waitForHiveUpAction = new PedroActionRunUntilComplete("Waiting for Hive Up", this::waitUntilHiveUp);
         timeToParkAction = new PedroTimerAction("Time to park!", MAX_SECONDS_BEFORE_PARK);
+        timedQuotaIntakeAction = new PedroActionRunUntilComplete("Timed Quota pickup",this::timedPickupQuota);
+
+        robot = new RobotHardware(this);
     }
 
     public void init_loop() {
@@ -67,6 +77,7 @@ public class BioBuzzAutonomous extends OpMode {
         pedroPather = new PedroPather(TeamPoses.canonicalColor, allianceColor, PedroPather::FlipRoutineAlliancesOnOppositeSides);
         pedroTelemetry = new PedroPathTelemetry(telemetry, follower, allianceColor);
         limelight = new LimelightHardware(this, allianceColor == AllianceColor.BLUE ? BLUE_LIMELIGHT_PIPELINE : RED_LIMELIGHT_PIPELINE);
+        intakeHardware = new IntakeHardware(this, allianceColor);
 
         actionSetup();
         follower.setPose(startPose);
@@ -91,11 +102,19 @@ public class BioBuzzAutonomous extends OpMode {
             pedroTelemetry.pathTelemetry(currentAction.getDescription());
         }
 
+        /*
+         * Continually call intakeHardware update.
+         * This allows the intake functionality to run independent of the currentAction.
+         */
+        intakeHardware.update();
+
+        pedroTelemetry.pathTelemetry(currentAction.getDescription() + "\n" +
+            intakeHardware.getDescription());
+
         currentAction.update();
         if (currentAction.isComplete()) {
             if (actionManager.hasNext()) {
                 currentAction = actionManager.next();
-                pedroTelemetry.pathTelemetry(currentAction.getDescription());
             }
             else {
                 requestOpModeStop(); //Stop when no more actions.
@@ -103,6 +122,9 @@ public class BioBuzzAutonomous extends OpMode {
         }
     }
 
+    /**
+     * Store the latest Pose and AllianceColor for use in the Teleop.
+     */
     public void stop() {
         PedroTeleopData.allianceColor = allianceColor;
         PedroTeleopData.startingPose = follower.pose();
@@ -140,11 +162,32 @@ public class BioBuzzAutonomous extends OpMode {
         }
 
         limelight.update();
-        if (limelight.getTagIds().length > 0) {
+        if (limelight.isLastResultValid())//.getTagIds().length > 0)
+        {
             limelight.endSearch();
             isHiveUp = true;
         }
         return isHiveUp;
+    }
+
+    /**
+     * This is called repeatedly by timedQuotaIntakeAction until either
+     * intakeTimer elapses or enough balls have been intake.
+     * @return true when we're done intaking.
+     */
+    private boolean timedPickupQuota() {
+        boolean isQuotaMet = false;
+
+        if (!timedQuotaIntakeAction.isStarted()) {
+            intakeTimer.reset();
+            timedQuotaIntakeAction.start();
+        }
+        else if (intakeTimer.seconds() > 3 || intakeHardware.getIntakeBallDetector().getBallCount() >= 4) {
+            isQuotaMet = true;
+            intakeHardware.intakeOff();
+        }
+
+        return isQuotaMet;
     }
 
     /**
@@ -170,12 +213,14 @@ public class BioBuzzAutonomous extends OpMode {
             (allianceColor == AllianceColor.RED && frontBackLocation == FrontBackLocation.FRONT)) {
             startPose = pedroPather.normalizePose(TeamPoses.shootBackBiobuzz);
             actionManager.add(this.shooterAction);
-            actionManager.add(new PedroActionPath("Going to garden",
+            actionManager.add(new PedroActionWithRunnable("Going to garden",
                 pedroPather.pathBetween(TeamPoses.shootBackBiobuzz, TeamPoses.beginGardenPickup, HeadingInterpolationType.TANGENT),
-                pedroMotion));
+                pedroMotion,
+                intakeHardware::intakeOn));
             actionManager.add(new PedroActionPath("Picking up pollen from garden",
-                pedroPather.pathBetween(TeamPoses.beginGardenPickup, TeamPoses.endGardenPickup, HeadingInterpolationType.TANGENT),
-                pedroMotion,.1));
+                    pedroPather.pathBetween(TeamPoses.beginGardenPickup, TeamPoses.endGardenPickup, HeadingInterpolationType.TANGENT),
+                    pedroMotion,.1));
+            actionManager.add(this.timedQuotaIntakeAction);
             actionManager.add(new PedroActionPath("Back to shoot position",
                 pedroPather.pathBetween(TeamPoses.endGardenPickup, TeamPoses.shootBackBiobuzz, HeadingInterpolationType.LINEAR),
                 pedroMotion));

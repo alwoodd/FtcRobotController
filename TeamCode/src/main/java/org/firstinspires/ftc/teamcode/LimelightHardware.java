@@ -19,6 +19,7 @@ public class LimelightHardware {
     private final Smoothifier tAsmoothifier;
     private final List <LLResultTypes.FiducialResult> emptyFiducialList;
     private List<LLResultTypes.FiducialResult> fiducialResults;
+    private boolean isLastResultValid = false;
 
     private double rawTy;
     private double smoothedTy;
@@ -85,6 +86,8 @@ public class LimelightHardware {
      */
     public void update() {
         fiducialResults = emptyFiducialList;
+        isLastResultValid = false;
+
         if (isSearching) {
             LLResult llResult = limelight.getLatestResult();
             //Ignore llResult that is too stale (old).
@@ -104,6 +107,7 @@ public class LimelightHardware {
                     }
 
                     fiducialResults = llResult.getFiducialResults();
+                    isLastResultValid = true;
                 }
             }
         }
@@ -252,6 +256,10 @@ public class LimelightHardware {
             numList.add(result.getFiducialId());
         }
         return numList.toArray(new Integer[0]);
+    }
+
+    public boolean isLastResultValid() {
+        return isLastResultValid;
     }
 
     /**

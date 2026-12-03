@@ -12,6 +12,7 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
  * Additionally, this class has convenience methods, such as autoDriveRobot() and manuallyDriveRobot().
  * Each OpMode then uses an instance of the single RobotWheels (if not using Pedro Pathing).
  */
+@Deprecated
 public class RobotWheels {
     /* Declare OpMode members. */
     private final LinearOpMode myOpMode;   // gain access to methods in the calling OpMode.
@@ -398,6 +399,7 @@ public class RobotWheels {
      * @param color
      * @param colorThreshold
      */
+/*
     public void driveToSpike(SpikeColor color, int colorThreshold, double approachSpeed) {
         RGBAcolors colors;
 
@@ -416,6 +418,7 @@ public class RobotWheels {
 
         setPowerAllWheels(0);
     }
+*/
 
     /**
      * Drive robot until the passed color is detected,
@@ -423,9 +426,11 @@ public class RobotWheels {
      * @param color
      * @param colorThreshold
      */
+/*
     public void driveToSpike(SpikeColor color, int colorThreshold) {
         driveToSpike(color, colorThreshold, DEFAULT_APPROACH_SPEED);
     }
+*/
 
     /**
      * Provides a convenient interface for setting and updating telemetry for

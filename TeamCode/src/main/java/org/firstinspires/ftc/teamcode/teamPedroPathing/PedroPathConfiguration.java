@@ -49,10 +49,10 @@ public class PedroPathConfiguration {
             config.frontRightName.set("rightFront");
             config.backLeftName.set("leftRear");
             config.backRightName.set("rightRear");
-            config.frontLeftDirection.set(DcMotorSimple.Direction.REVERSE);
-            config.frontRightDirection.set(DcMotorSimple.Direction.FORWARD);
-            config.backLeftDirection.set(DcMotorSimple.Direction.REVERSE);
-            config.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
+            config.frontLeftDirection.set(DcMotorSimple.Direction.FORWARD);
+            config.frontRightDirection.set(DcMotorSimple.Direction.REVERSE);
+            config.backLeftDirection.set(DcMotorSimple.Direction.FORWARD);
+            config.backRightDirection.set(DcMotorSimple.Direction.REVERSE);
         });
     }
 
@@ -60,14 +60,24 @@ public class PedroPathConfiguration {
         return new PinpointConfig(config -> {
             config.name.set("pinpoint");
             config.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-            config.xPodOffset.set(4.499384662297767);
-            config.yPodOffset.set(-0.34130013833834427);
+            config.xPodOffset.set(5.398530134065883);
+            config.yPodOffset.set(-0.2676876135698454);
             config.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
             config.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);
             config.globalDistanceUnit.set(DistanceUnit.INCH);
             config.offsetUnits.set(DistanceUnit.INCH);
         });
     }
+    public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
+        c.name.set("pinpoint");
+        c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
+        c.xPodOffset.set(5.398530134065883);
+        c.yPodOffset.set(-0.2676876135698454);
+        c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
+        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);
+        c.globalDistanceUnit.set(DistanceUnit.INCH);
+        c.offsetUnits.set(DistanceUnit.INCH);
+    });
 
     private ForesightConfig buildForesightConfig() {
         return new ForesightConfig(config -> {

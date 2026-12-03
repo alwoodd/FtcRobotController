@@ -30,7 +30,7 @@
 package org.firstinspires.ftc.teamcode;
 
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
-import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.AnalogInput;
 import com.qualcomm.robotcore.hardware.ColorSensor;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -43,11 +43,10 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
-import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.experimental.ArmPosition;
-import org.firstinspires.ftc.vision.VisionPortal;
+import org.lhssa.ftc.teamcode.pedroPathing.AllianceColor;
 
 /**
  * Instead of each Op Mode class redefining the robot's hardware resources within its implementation,
@@ -60,23 +59,21 @@ import org.firstinspires.ftc.vision.VisionPortal;
 public class RobotHardware {
 
     /* Declare OpMode members. */
-    private final LinearOpMode myOpMode;   // gain access to methods in the calling OpMode.
+    private final OpMode myOpMode;   // gain access to methods in the calling OpMode.
 
     // Define all the HardwareDevices (Motors, Servos, etc.). Make them private so they can't be accessed externally.
     private DcMotorEx leftArm;
     private DcMotorEx rightArm;
-    private WebcamName webCam;
     private Servo   leftHand;
     private Servo   rightHand;
-    private VisionPortal visionPortal;
     private DistanceSensor leftDistanceSensor;
     private DistanceSensor rightDistanceSensor;
-    private ColorSensor colorSensor;
+    private ColorSensor intakeColorSensor;
+    private ColorSensor hopperColorSensor;
     private DigitalChannel armLimitSensor;
     private AnalogInput potentiometer;
     private IMU imu;
-    private DcMotorEx leftSpinnyMotor;
-    private DcMotorEx rightSpinnyMotor;
+    private DcMotorEx shooterMotor;
     private DcMotorEx liftArmMotor;
 
     private ArmLift armLift;
@@ -115,7 +112,7 @@ public class RobotHardware {
      * The one and only constructor requires a reference to a LinearOpMode.
      * @param opmode
      */
-    public RobotHardware(LinearOpMode opmode) {
+    public RobotHardware(OpMode opmode) {
         myOpMode = opmode;
         init();
     }
@@ -128,7 +125,6 @@ public class RobotHardware {
         initServos();
         initSensors();
         initMotors();
-        initColorSensor();
         initAnalogInputs();
         initIMU();
         assert liftArmMotor != null;
@@ -156,7 +152,8 @@ public class RobotHardware {
         leftDistanceSensor = myOpMode.hardwareMap.get(DistanceSensor.class, "centerDistanceSensor");
         rightDistanceSensor = myOpMode.hardwareMap.get(DistanceSensor.class, "sideDistanceSensor");
 
-        colorSensor = myOpMode.hardwareMap.get(ColorSensor.class, "colorSensor");
+        intakeColorSensor = myOpMode.hardwareMap.get(ColorSensor.class, "colorSensor");
+        //hopperColorSensor = ...
 
         armLimitSensor = myOpMode.hardwareMap.get(DigitalChannel.class, "armLimitSwitch");
         armLimitSensor.setMode((DigitalChannel.Mode.INPUT));
@@ -338,7 +335,7 @@ public class RobotHardware {
      * Return all color values from Color Sensor.
      * @return RGBAcolors
      */
-    public RGBAcolors getSensorColors() {
+    public RGBAcolors getSensorColors(ColorSensor colorSensor) {
         int red = colorSensor.red();
         int green = colorSensor.green();
         int blue = colorSensor.blue();
@@ -413,6 +410,7 @@ public class RobotHardware {
      * Move arm up or down until it gets to potentiometer's targetVoltage.
      * @param targetVoltage
      */
+/*
     public void setArmPositionUsingVoltage(double targetVoltage) {
         double currentVoltage = potentiometer.getVoltage();
         setRunModeForAllArms(DcMotor.RunMode.RUN_USING_ENCODER);
@@ -442,21 +440,25 @@ public class RobotHardware {
             setArmPower(0); //Whoa
         }
     }
+*/
 
     /**
      * moveArmUpOrDown() based on the passed targetAngle, and
      * the potentiometer's current angle.
      * @param targetAngle
      */
+/*
     public void setArmPositionUsingAngle(double targetAngle) {
         double currentAngle = getPotentiometerAngle();
         moveArmUpOrDown(currentAngle, targetAngle);
     }
 
-    /**
+    */
+/**
      * moveArmUpOrDown() by the passed angle, relative to the current angle.
      * @param angle
-     */
+     *//*
+
     public void adjustArmByAngle(double angle) {
         double currentAngle = getPotentiometerAngle();
         double targetAngle = angle + currentAngle;
@@ -471,11 +473,13 @@ public class RobotHardware {
 
         moveArmUpOrDown(currentAngle, targetAngle);
     }
+*/
 
     /**
      * Move arm up or down until it gets to passed targetAngle.
      * @param targetAngle
      */
+/*
     private void moveArmUpOrDown(double currentAngle, double targetAngle) {
         setRunModeForAllArms(DcMotor.RunMode.RUN_USING_ENCODER);
 
@@ -506,6 +510,7 @@ public class RobotHardware {
             setArmPower(0); //Whoa
         }
     }
+*/
 
     /**
      * Adjust arm angles to the passed angle using encoders.
@@ -540,27 +545,19 @@ public class RobotHardware {
         myOpMode.telemetry.setAutoClear(true);
     }
 
-    public void startShooterMotors(double power) {
-        leftSpinnyMotor.setPower(power);
-        rightSpinnyMotor.setPower(power);
-    }
-
-    public void stopShooterMotors() {
-        leftSpinnyMotor.setPower(0);
-        rightSpinnyMotor.setPower(0);
-    }
-
+/*
     public void setShooterMotorVelocities(double velocity) {
-        leftSpinnyMotor.setVelocity(velocity, AngleUnit.DEGREES);
-        rightSpinnyMotor.setVelocity(velocity, AngleUnit.DEGREES);
+        intakeMotor.setVelocity(velocity, AngleUnit.DEGREES);
+        shooterMotor.setVelocity(velocity, AngleUnit.DEGREES);
     }
 
     public SpinnerVelocities getSpinnerVelocities() {
         return new SpinnerVelocities(
-                leftSpinnyMotor.getVelocity(AngleUnit.DEGREES),
-                rightSpinnyMotor.getVelocity(AngleUnit.DEGREES)
+                intakeMotor.getVelocity(AngleUnit.DEGREES),
+                shooterMotor.getVelocity(AngleUnit.DEGREES)
         );
     }
+*/
 
     public void setArmTo(ArmPosition position) {
         armLift.setArmTo(position);
@@ -639,6 +636,7 @@ public class RobotHardware {
         liftArmMotor.setPower(0);
     }
 
+/*
     public static class SpinnerVelocities {
         public double left;
         public double right;
@@ -647,10 +645,7 @@ public class RobotHardware {
             this.right = rightVel;
         }
     }
-
-    public void startBallPickup() {
-
-    }
+*/
 
     /**
      * Set up telemetry to output this:
